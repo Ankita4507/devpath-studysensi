@@ -15,5 +15,5 @@ To keep the application secure following strict production practices, this syste
 
 On Windows (Command Prompt):
 ```cmd
-set GEMINI_API_KEY=your_actual_api_key_here
+set GEMINI_API_KEY="your_actual_api_key_here"
 python main.py
