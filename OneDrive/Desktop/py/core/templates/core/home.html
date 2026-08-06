@@ -1,0 +1,233 @@
+{% extends 'core/base.html' %}
+{% load i18n %}
+
+{% block title %}{% translate "Fresh Market Harvests" %} | AgriDirect{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="relative overflow-hidden rounded-3xl mb-12 p-8 sm:p-12 lg:p-16 bg-gradient-to-br from-emerald-950/80 via-teal-900/60 to-slate-950/80 border border-emerald-500/10 shadow-2xl">
+    <div class="absolute -right-16 -top-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl"></div>
+    <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl"></div>
+    
+    <div class="relative max-w-3xl">
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
+            {% translate "Fresh Market Harvests" %}
+        </h1>
+        <p class="text-lg sm:text-xl text-emerald-200/80 mb-8 max-w-2xl font-light">
+            {% translate "Buy fresh produce directly from local farmers with no middlemen. Supported in Kannada, Hindi, Bengali and English." %}
+        </p>
+
+        <!-- Search Form -->
+        <form method="get" action="{% url 'home' %}" id="searchForm" class="relative max-w-2xl">
+            <div class="relative flex items-center">
+                <input 
+                    type="text" 
+                    name="q" 
+                    id="searchInput" 
+                    value="{{ query }}"
+                    placeholder="{% translate 'Search tomato, grains, location...' %}"
+                    class="w-full bg-slate-900/90 text-white placeholder-slate-400 pl-6 pr-24 py-4.5 rounded-2xl border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all shadow-lg text-lg"
+                >
+                <div class="absolute right-3 flex items-center gap-2">
+                    <!-- Voice Search Button -->
+                    <button 
+                        type="button" 
+                        id="voiceSearchBtn" 
+                        onclick="startVoiceSearch()"
+                        class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-400 border border-white/5 transition active:scale-95 tooltip"
+                        title="{% translate 'Voice Search' %}"
+                    >
+                        <span id="micIcon" class="text-xl">🎙️</span>
+                    </button>
+                    <!-- Search Submit Button -->
+                    <button 
+                        type="submit" 
+                        class="p-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold rounded-xl transition duration-300 transform active:scale-95 shadow-md shadow-emerald-500/20"
+                    >
+                        🔍
+                    </button>
+                </div>
+            </div>
+            <!-- Voice Status Message -->
+            <div id="voiceStatus" class="absolute left-6 -bottom-7 text-sm text-emerald-400 hidden animate-pulse">
+                🎙️ {% translate "Listening..." %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Active Filter Info -->
+{% if query %}
+<div class="flex items-center justify-between mb-8 px-2">
+    <p class="text-slate-400 text-lg">
+        {% translate "Showing results for:" %} <span class="text-emerald-300 font-semibold">"{{ query }}"</span>
+    </p>
+    <a href="{% url 'home' %}" class="text-sm font-medium text-emerald-400 hover:underline">
+        ✕ {% translate "Clear Search" %}
+    </a>
+</div>
+{% endif %}
+
+<!-- Listings Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+    {% for listing in listings %}
+        <div class="glass-card rounded-2xl overflow-hidden flex flex-col h-full">
+            <!-- Crop Image -->
+            <div class="relative h-48 w-full bg-slate-950 overflow-hidden group">
+                {% if listing.image %}
+                    <img 
+                        src="{{ listing.image.url }}" 
+                        alt="{{ listing.title }}" 
+                        class="w-full h-full object-cover group-hover:scale-110 transition duration-500"
+                    >
+                {% else %}
+                    <!-- Fallback SVG graphics for missing image -->
+                    <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-emerald-950/80 text-emerald-600/30">
+                        <span class="text-6xl mb-2">🥦</span>
+                        <span class="text-xs uppercase tracking-widest text-emerald-400/40">{% translate "No Image Provided" %}</span>
+                    </div>
+                {% endif %}
+                
+                <!-- Category Badge -->
+                <div class="absolute top-4 left-4">
+                    {% if listing.category == 'Grains' %}
+                        <span class="px-3.5 py-1 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                            🌾 {{ listing.get_category_display }}
+                        </span>
+                    {% elif listing.category == 'Vegetables' %}
+                        <span class="px-3.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                            🥦 {{ listing.get_category_display }}
+                        </span>
+                    {% elif listing.category == 'Fruits' %}
+                        <span class="px-3.5 py-1 text-xs font-semibold rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">
+                            🍎 {{ listing.get_category_display }}
+                        </span>
+                    {% else %}
+                        <span class="px-3.5 py-1 text-xs font-semibold rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                            🫘 {{ listing.get_category_display }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Crop Details -->
+            <div class="p-6 flex flex-col flex-grow">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <h2 class="text-xl font-bold text-white tracking-tight leading-snug line-clamp-1">
+                        {{ listing.title }}
+                    </h2>
+                </div>
+                
+                <!-- Location -->
+                <div class="flex items-center gap-1.5 text-slate-400 text-sm mb-4">
+                    <span>📍</span>
+                    <span>{{ listing.location }}</span>
+                </div>
+
+                <!-- Price and Quantity Grid -->
+                <div class="grid grid-cols-2 gap-4 py-3 border-t border-b border-white/5 mb-6 text-sm">
+                    <div>
+                        <span class="block text-slate-400 text-xs">{% translate "Price per Kg (₹)" %}</span>
+                        <span class="text-lg font-extrabold text-emerald-300">₹{{ listing.price_per_kg }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-slate-400 text-xs">{% translate "Available Stock" %}</span>
+                        <span class="text-lg font-bold text-white">{{ listing.quantity_kg }} kg</span>
+                    </div>
+                </div>
+
+                <!-- Contact & Action Footer -->
+                <div class="mt-auto">
+                    <!-- WhatsApp Link -->
+                    <a 
+                        href="https://wa.me/91{{ listing.farmer.phone_number }}?text=Hello%20{{ listing.farmer.username }}%2C%20I%20am%20interested%20in%20your%20listing%3A%20{{ listing.title }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 px-4 rounded-xl transition duration-300 transform active:scale-95 shadow-md shadow-emerald-500/10"
+                    >
+                        <span class="text-lg">💬</span> {% translate "Contact via WhatsApp" %}
+                    </a>
+                    
+                    <div class="text-center mt-2.5">
+                        <span class="text-xs text-slate-500">
+                            {% translate "Sold by" %} <strong class="text-slate-400 font-medium">{{ listing.farmer.username }}</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-span-full py-16 text-center">
+            <span class="text-6xl block mb-4">🚜</span>
+            <h3 class="text-2xl font-bold text-white mb-2">{% translate "No listings found" %}</h3>
+            <p class="text-slate-400 max-w-md mx-auto">
+                {% translate "We couldn't find any produce listings matching your search. Try adjusting the keywords or region." %}
+            </p>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- Voice Search Script -->
+<script>
+    function startVoiceSearch() {
+        const recognitionAvailable = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+        if (!recognitionAvailable) {
+            alert("{% translate 'Speech Recognition is not supported by your browser.' %}");
+            return;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        
+        // Determine the speech recognition language based on request language
+        const currentLang = "{{ request.LANGUAGE_CODE }}";
+        if (currentLang === 'hi') {
+            recognition.lang = 'hi-IN';
+        } else if (currentLang === 'bn') {
+            recognition.lang = 'bn-IN';
+        } else if (currentLang === 'kn') {
+            recognition.lang = 'kn-IN';
+        } else {
+            recognition.lang = 'en-IN';
+        }
+
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        const micButton = document.getElementById('voiceSearchBtn');
+        const micIcon = document.getElementById('micIcon');
+        const statusText = document.getElementById('voiceStatus');
+        const searchInput = document.getElementById('searchInput');
+        const searchForm = document.getElementById('searchForm');
+
+        recognition.onstart = () => {
+            micButton.classList.add('bg-rose-500/20', 'border-rose-500/40', 'animate-pulse');
+            micIcon.innerText = '🔴';
+            statusText.classList.remove('hidden');
+        };
+
+        recognition.onerror = (event) => {
+            console.error(event.error);
+            resetMic();
+        };
+
+        recognition.onend = () => {
+            resetMic();
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            searchInput.value = transcript;
+            searchForm.submit();
+        };
+
+        function resetMic() {
+            micButton.classList.remove('bg-rose-500/20', 'border-rose-500/40', 'animate-pulse');
+            micIcon.innerText = '🎙️';
+            statusText.classList.add('hidden');
+        }
+
+        recognition.start();
+    }
+</script>
+{% endblock %}
